@@ -1,0 +1,12 @@
+package com.studypack.repository;
+
+import com.studypack.model.QuizAttempt;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+import java.util.UUID;
+
+public interface QuizAttemptRepository extends JpaRepository<QuizAttempt, UUID> {
+    List<QuizAttempt> findByUserIdOrderByTakenAtDesc(UUID userId);
+    List<QuizAttempt> findByStudyPackIdOrderByTakenAtDesc(UUID studyPackId);
+}
