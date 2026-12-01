@@ -1,6 +1,9 @@
 spring:
   application:
     name: lecture-to-study-pack
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.autoconfigure.vectorstore.pgvector.PgVectorStoreAutoConfiguration
   datasource:
     url: jdbc:postgresql://localhost:5432/studypack
     username: studypack
@@ -24,15 +27,17 @@ spring:
       base-url: http://localhost:11434
       chat:
         options:
-          model: phi4-mini
+          model: qwen2.5:1.5b
           num-ctx: 4096
           temperature: 0.3
       embedding:
         options:
           model: nomic-embed-text
     openai:
-      base-url: http://localhost:8000/v1
+      base-url: http://localhost:8000
       api-key: not-needed
+      chat:
+        enabled: false
       audio:
         transcription:
           options:

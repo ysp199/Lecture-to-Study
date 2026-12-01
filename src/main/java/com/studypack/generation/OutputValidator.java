@@ -72,8 +72,18 @@ public class OutputValidator {
             }
             if (q.options() == null || q.options().isEmpty()) {
                 errors.add("Question " + i + " must have options");
-            } else if (q.correctIndex() < 0 || q.correctIndex() >= q.options().size()) {
-                errors.add("Question " + i + " correctIndex " + q.correctIndex() + " is out of bounds for options size " + q.options().size());
+            } else {
+                if ("MCQ".equalsIgnoreCase(q.type()) && q.options().size() != 4) {
+                    errors.add("Question " + i + " is MCQ and must have exactly 4 options, but has " + q.options().size());
+                }
+                if ("TRUE_FALSE".equalsIgnoreCase(q.type()) && q.options().size() != 2) {
+                    errors.add("Question " + i + " is TRUE_FALSE and must have exactly 2 options, but has " + q.options().size());
+                }
+                if (q.correctIndex() < 0 || q.correctIndex() >= q.options().size()) {
+                    errors.add("Question " + i + " correctIndex " + q.correctIndex()
+                            + " is invalid for " + q.options().size() + " options; use the zero-based array position from 0 to "
+                            + (q.options().size() - 1));
+                }
             }
             if (q.explanation() == null || q.explanation().isBlank()) {
                 errors.add("Question " + i + " must have an explanation");

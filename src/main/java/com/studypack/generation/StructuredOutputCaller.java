@@ -1,9 +1,12 @@
 package com.studypack.generation;
 
+import com.studypack.generation.schema.GeneratedQuiz;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.PromptTemplate;
 import org.springframework.ai.converter.BeanOutputConverter;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
@@ -20,10 +23,10 @@ public class StructuredOutputCaller {
     private final Resource repairPromptResource;
 
     public StructuredOutputCaller(
-            ChatClient.Builder chatClientBuilder,
+            @Qualifier("ollamaChatModel") ChatModel chatModel,
             GenerationProperties properties,
             @Value("classpath:prompts/repair.st") Resource repairPromptResource) {
-        this.chatClient = chatClientBuilder.build();
+        this.chatClient = ChatClient.builder(chatModel).build();
         this.properties = properties;
         this.repairPromptResource = repairPromptResource;
     }
@@ -49,14 +52,15 @@ public class StructuredOutputCaller {
             try {
                 String promptToSend = (attempt == 1)
                         ? renderedPrompt
-                        : renderRepairPrompt(lastErrors, renderedPrompt, lastRawResponse, converter.getFormat());
+                        : renderRepairPrompt(lastErrors, renderedPrompt, lastRawResponse, converter.getFormat(), targetClass);
 
                 lastRawResponse = chatClient.prompt()
                         .user(promptToSend)
                         .call()
                         .content();
 
-                T parsed = converter.convert(lastRawResponse);
+                String normalized = normalizeJsonResponse(lastRawResponse, targetClass);
+                T parsed = converter.convert(normalized);
                 OutputValidator.ValidationResult validation = validator.apply(parsed);
                 if (validation.valid()) {
                     return parsed;
@@ -73,13 +77,40 @@ public class StructuredOutputCaller {
                 + " after " + maxAttempts + " attempts. Last errors: " + lastErrors);
     }
 
-    private String renderRepairPrompt(String errors, String originalPrompt, String invalidResponse, String format) {
+    private <T> String normalizeJsonResponse(String raw, Class<T> targetClass) {
+        if (raw == null) {
+            return "";
+        }
+        String trimmed = raw.trim();
+        if (trimmed.startsWith("```")) {
+            trimmed = trimmed.replaceAll("^```(?:json)?\\s*", "").replaceAll("\\s*```$", "").trim();
+        }
+        if (trimmed.startsWith("[")) {
+            if (targetClass.getSimpleName().equals("GeneratedQuiz")) {
+                return "{\"questions\":" + trimmed + "}";
+            }
+            if (targetClass.getSimpleName().equals("GeneratedKeyTerms")) {
+                return "{\"terms\":" + trimmed + "}";
+            }
+        }
+        return trimmed;
+    }
+
+    private String renderRepairPrompt(
+            String errors,
+            String originalPrompt,
+            String invalidResponse,
+            String format,
+            Class<?> targetClass) {
         PromptTemplate repairTemplate = new PromptTemplate(repairPromptResource);
         return repairTemplate.render(Map.of(
                 "errors", errors,
                 "originalPrompt", originalPrompt,
                 "invalidResponse", invalidResponse != null ? invalidResponse : "",
-                "format", format
+                "format", format,
+                "constraints", targetClass == GeneratedQuiz.class
+                        ? "For every quiz question, correctIndex is the zero-based position of its correct answer in that question's options array. Recalculate it from the actual options; never use the question number or a one-based position. MCQ questions must have exactly 4 options. TRUE_FALSE questions must have exactly 2 options, with True and False as the choices. Ensure 0 <= correctIndex < options.length for every question."
+                        : ""
         ));
     }
 }

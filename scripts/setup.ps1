@@ -1,5 +1,19 @@
 $ErrorActionPreference = "Stop"
 
+if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+    Write-Host "ERROR: 'docker' was not found on PATH." -ForegroundColor Red
+    Write-Host ""
+    Write-Host "Option 1 (Recommended): Install Docker Desktop for Windows:" -ForegroundColor Yellow
+    Write-Host "  winget install Docker.DockerDesktop"
+    Write-Host "  Then start Docker Desktop, open a new terminal, and run .\scripts\setup.ps1 again."
+    Write-Host ""
+    Write-Host "Option 2 (Without Docker): Install PostgreSQL 16 + pgvector, Ollama, and faster-whisper-server natively:" -ForegroundColor Yellow
+    Write-Host "  winget install Ollama.Ollama"
+    Write-Host "  ollama pull phi4-mini"
+    Write-Host "  ollama pull nomic-embed-text"
+    exit 1
+}
+
 Write-Host "Starting Lecture-to-Study-Pack local services..." -ForegroundColor Cyan
 docker compose up -d
 

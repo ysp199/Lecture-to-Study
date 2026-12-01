@@ -11,9 +11,9 @@ import com.studypack.repository.LectureRepository;
 import com.studypack.repository.TranscriptSegmentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.ai.audio.transcription.AudioTranscriptionModel;
 import org.springframework.ai.audio.transcription.AudioTranscriptionPrompt;
 import org.springframework.ai.audio.transcription.AudioTranscriptionResponse;
+import org.springframework.ai.openai.OpenAiAudioTranscriptionModel;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,7 +28,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class TranscriptionService {
 
-    private final AudioTranscriptionModel transcriptionModel;
+    private final OpenAiAudioTranscriptionModel transcriptionModel;
     private final AudioChunkRepository audioChunkRepository;
     private final TranscriptSegmentRepository transcriptSegmentRepository;
     private final LectureRepository lectureRepository;

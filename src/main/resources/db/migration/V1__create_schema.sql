@@ -1,6 +1,3 @@
--- Enable pgvector extension
-CREATE EXTENSION IF NOT EXISTS vector;
-
 -- Users table
 CREATE TABLE users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -130,10 +127,8 @@ CREATE TABLE transcript_embeddings (
     segment_start_index INTEGER NOT NULL,
     segment_end_index INTEGER NOT NULL,
     content TEXT NOT NULL,
-    embedding vector(768),
     metadata JSONB,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX idx_embedding_lecture ON transcript_embeddings(lecture_id);
-CREATE INDEX idx_embedding_vector ON transcript_embeddings USING hnsw (embedding vector_cosine_ops);

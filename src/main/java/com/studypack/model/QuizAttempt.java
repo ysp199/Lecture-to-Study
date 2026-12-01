@@ -2,6 +2,8 @@ package com.studypack.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -26,6 +28,7 @@ public class QuizAttempt {
     @JoinColumn(name = "study_pack_id", nullable = false)
     private StudyPack studyPack;
 
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "answers_json", columnDefinition = "jsonb")
     private String answersJson;
 
